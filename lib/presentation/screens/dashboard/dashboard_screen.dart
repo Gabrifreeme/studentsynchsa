@@ -15,6 +15,16 @@ import 'package:studentsyncsa/presentation/providers/sidebar_provider.dart';
 import 'package:studentsyncsa/presentation/widgets/common_widgets.dart';
 import 'package:studentsyncsa/services/notification_service.dart';
 
+/// Checks whether a saved profile exists in Hive (i.e. this is a returning student).
+/// Used to determine if "Edit Profile" should appear instead of "My Profile".
+bool _profileExistsInHive(WidgetRef ref) {
+  try {
+    final raw = HiveDatabase.profile.get('profile');
+    if (raw != null && raw.isNotEmpty) return true;
+  } catch (_) {}
+  return false;
+}
+
 /// A returning student's saved Hive profile is the source of truth, even when
 /// the auth/profile providers have not loaded it yet.
 bool _profileIsComplete(WidgetRef ref) {
@@ -32,7 +42,6 @@ bool _profileIsComplete(WidgetRef ref) {
     }
   } catch (_) {}
   return false;
-}
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -182,6 +191,7 @@ class DashboardScreen extends ConsumerWidget {
       );
     }
 
+    final profileExists = _profileExistsInHive(ref);
     final editProfile = _profileIsComplete(ref);
 
     return Column(
@@ -195,7 +205,7 @@ class DashboardScreen extends ConsumerWidget {
             Expanded(
               child: tile(
                 Icons.person_rounded,
-                editProfile ? 'Edit Profile' : 'My Profile',
+                profileExists ? 'Edit Profile' : 'My Profile',
                 editProfile ? '/onboarding?edit=1' : '/onboarding',
               ),
             ),
