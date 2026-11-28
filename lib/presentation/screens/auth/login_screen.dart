@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:studentsyncsa/core/theme/app_theme.dart';
+import 'package:studentsyncsa/data/datasources/local/hive_database.dart';
 import 'package:studentsyncsa/data/repositories/profile_repository_impl.dart';
 import 'package:studentsyncsa/presentation/providers/auth_provider.dart';
 import 'package:studentsyncsa/presentation/widgets/common_widgets.dart';
@@ -19,6 +20,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   bool _obscurePassword = true;
   bool _loading = false;
+  // Show the ACEsi "you're up to date" greeting only once, after the first
+  // login of a returning (existing) student with a completed profile.
+  bool _showReturningGreeting = false;
+  static const _greetingFlag = 'returningStudentGreetingShown';
 
   @override
   void dispose() {
@@ -40,7 +45,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       } catch (_) {}
     }
     if (!mounted) return;
-    context.go(complete ? '/dashboard' : '/onboarding');
+    if (complete) {
+      // Existing student: show the ACEsi greeting once, then the dashboard.
+      final alreadyShown = HiveDatabase.settings.get(_greetingFlag) == 'true';
+      if (!alreadyShown) {
+        setState(() => _showReturningGreeting = true);
+        return;
+      }
+      context.go('/dashboard');
+    } else {
+      context.go('/onboarding');
+    }
   }
 
   Future<void> _login() async {
@@ -93,6 +108,54 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_showReturningGreeting) {
+      return GradientBackground(
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          body: SafeArea(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 40),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const StarAvatar(size: 96, pulse: true),
+                    const SizedBox(height: 28),
+                    const Text(
+                      'Now that your profile is up to date, you can work '
+                      'straight from your dashboard.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 16,
+                        height: 1.6,
+                      ),
+                    ),
+                    const SizedBox(height: 34),
+                    ElevatedButton.icon(
+                      onPressed: () {
+                        HiveDatabase.settings.put(_greetingFlag, 'true');
+                        if (mounted) context.go('/dashboard');
+                      },
+                      icon: const Icon(Icons.arrow_forward_rounded),
+                      label: const Text('Go to Dashboard'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.starGold,
+                        foregroundColor: Colors.black,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 22, vertical: 11),
+                        textStyle: const TextStyle(fontSize: 11),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     final size = MediaQuery.of(context).size;
     final cardWidth = size.width > 400 ? 380.0 : size.width * 0.92;
     final isShort = size.height < 700;
