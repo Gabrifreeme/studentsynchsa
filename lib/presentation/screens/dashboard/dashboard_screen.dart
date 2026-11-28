@@ -42,6 +42,7 @@ bool _profileIsComplete(WidgetRef ref) {
     }
   } catch (_) {}
   return false;
+}
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
