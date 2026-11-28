@@ -11,6 +11,7 @@ import 'package:studentsyncsa/presentation/providers/profile_provider.dart';
 import 'package:studentsyncsa/presentation/providers/sidebar_provider.dart';
 import 'package:studentsyncsa/presentation/screens/auth/signup_screen.dart';
 import 'package:studentsyncsa/presentation/screens/auth/login_screen.dart';
+import 'package:studentsyncsa/presentation/screens/auth/returning_student_greeting_screen.dart';
 import 'package:studentsyncsa/presentation/screens/dashboard/dashboard_screen.dart';
 import 'package:studentsyncsa/presentation/screens/profile/profile_onboarding_screen.dart';
 import 'package:studentsyncsa/presentation/screens/universities/universities_screen.dart';
@@ -88,6 +89,11 @@ final appRouter = GoRouter(
       path: '/signup',
       name: 'signup',
       builder: (context, state) => const SignupScreen(),
+    ),
+    GoRoute(
+      path: '/welcome-back',
+      name: 'welcome-back',
+      builder: (context, state) => const ReturningStudentGreetingScreen(),
     ),
     GoRoute(
       path: '/onboarding',
