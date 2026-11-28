@@ -6,6 +6,7 @@ import 'package:studentsyncsa/core/theme/app_theme.dart';
 import 'package:studentsyncsa/data/datasources/local/hive_database.dart';
 import 'package:studentsyncsa/services/ai_service.dart';
 import 'package:studentsyncsa/services/notification_service.dart';
+import 'package:studentsyncsa/services/profile_recovery_service.dart';
 import 'package:studentsyncsa/services/sync_service.dart';
 
 void main() async {
@@ -22,6 +23,7 @@ void main() async {
   );
 
   await HiveDatabase.init();
+  await ProfileRecoveryService.run();
   await NotificationService.init();
   SyncService.init();
   AiService.warmUp();
