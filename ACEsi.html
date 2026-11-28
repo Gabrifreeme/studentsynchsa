@@ -16565,6 +16565,10 @@ document.addEventListener('DOMContentLoaded', function() {
     try {
       if (!line || !line.parentNode) { if (done) done(); return; }
       if (!window.aceTypingEnabled) { window.aceFillTerminalLine(line, segs); if (done) done(); return; }
+      // The typed line must be the very last line in the terminal.
+      if (line.parentNode && line.parentNode.lastElementChild !== line) {
+        line.parentNode.appendChild(line);
+      }
       var len = text.length, idx = 0;
       var spd = (len > 400) ? 3 : window.aceTerminalTypeSpeed;
       var finished = false;
