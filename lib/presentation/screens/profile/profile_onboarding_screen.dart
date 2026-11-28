@@ -121,6 +121,9 @@ class _ProfileOnboardingScreenState
   int _academicYear = 0;
   final _facultyCtrl = TextEditingController();
   final _programmeCtrl = TextEditingController();
+  // Additional faculty/programme choices (the first is held by the controllers
+  // above). Mirrors the repeated-entry "Add Subject" list on the subjects page.
+  List<QualificationChoice> _extraQualChoices = [];
   String _applicationPeriod = '';
   String _studyMode = '';
   String _studyTiming = '';
@@ -4709,6 +4712,7 @@ class _ProfileOnboardingScreenState
       if (p.qualification.choices.isNotEmpty) {
         _facultyCtrl.text = p.qualification.choices.first.faculty;
         _programmeCtrl.text = p.qualification.choices.first.programme;
+        _extraQualChoices = p.qualification.choices.skip(1).toList();
       }
       _applicationPeriod = p.qualification.applicationPeriod;
       _studyMode = p.qualification.studyMode;
@@ -4989,6 +4993,7 @@ class _ProfileOnboardingScreenState
               faculty: _facultyCtrl.text.trim(),
               programme: _programmeCtrl.text.trim(),
             ),
+            ..._extraQualChoices,
           ],
           applicationPeriod: _applicationPeriod,
           studyMode: _studyMode,
@@ -6491,6 +6496,98 @@ class _ProfileOnboardingScreenState
               onChanged: (v) => setState(() => _studyTiming = v ?? ''),
               validator: (v) => v == null ? 'Required' : null,
             ),
+            const SizedBox(height: 14),
+            // Additional programmes (repeated entry list)
+            if (_extraQualChoices.isNotEmpty)
+              ..._extraQualChoices.asMap().entries.map((entry) {
+                final i = entry.key;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          children: [
+                            DropdownButtonFormField<String>(
+                              initialValue: _extraQualChoices[i].faculty.isEmpty
+                                  ? null
+                                  : _extraQualChoices[i].faculty,
+                              decoration: const InputDecoration(
+                                labelText: 'Faculty/School *',
+                                prefixIcon: StarIcon(Icons.school_outlined),
+                              ),
+                              items: const [
+                                DropdownMenuItem(value: 'HEALTH SCIENCES', child: Text('HEALTH SCIENCES')),
+                                DropdownMenuItem(value: 'HUMANITIES, SOCIAL SCIENCES AN', child: Text('HUMANITIES, SOCIAL SCIENCES AN')),
+                                DropdownMenuItem(value: 'MANAGEMENT, COMMERC', child: Text('MANAGEMENT, COMMERC')),
+                                DropdownMenuItem(value: 'SCIENCE, ENGINEERING AND AGRIC', child: Text('SCIENCE, ENGINEERING AND AGRIC')),
+                              ],
+                              onChanged: (v) => setState(() => _extraQualChoices[i] =
+                                  _extraQualChoices[i].copyWith(faculty: v ?? '')),
+                              validator: (v) => v == null ? 'Required' : null,
+                            ),
+                            const SizedBox(height: 10),
+                            DropdownButtonFormField<String>(
+                              initialValue: _extraQualChoices[i].programme.isEmpty
+                                  ? null
+                                  : _extraQualChoices[i].programme,
+                              decoration: const InputDecoration(
+                                labelText: 'Programme *',
+                                prefixIcon: StarIcon(Icons.auto_stories_outlined),
+                              ),
+                              items: const [
+                                DropdownMenuItem(value: 'HSBAMS', child: Text('HSBAMS - BA (MEDIA STUDIES)')),
+                                DropdownMenuItem(value: 'HSBADS', child: Text('HSBADS - BA IN DEVELOPMENT STUDIES')),
+                                DropdownMenuItem(value: 'HSBAIR', child: Text('HSBAIR - BA IN INTERNATIONAL RELATIONS')),
+                                DropdownMenuItem(value: 'HSBALP', child: Text('HSBALP - BA IN LANGUAGE PRACTICE')),
+                                DropdownMenuItem(value: 'HSBAYD', child: Text('HSBAYD - BA IN YOUTH DEVELOPMENT')),
+                                DropdownMenuItem(value: 'SEBECP', child: Text('SEBECP - BACHELOR OF EDUCATION IN SENIOR PHASE')),
+                                DropdownMenuItem(value: 'SEBELP', child: Text('SEBELP - BACHELOR OF EDUCATION IN SENIOR PHASE')),
+                                DropdownMenuItem(value: 'SEBESP', child: Text('SEBESP - BACHELOR OF EDUCATION IN SENIOR PHASE')),
+                                DropdownMenuItem(value: 'HSBBA', child: Text('HSBBA - BACHELOR OF ARTS')),
+                                DropdownMenuItem(value: 'HSBAEL', child: Text('HSBAEL - BACHELOR OF ARTS (ENGLISH LANG AND LIT)')),
+                                DropdownMenuItem(value: 'HSBBAH', child: Text('HSBBAH - BACHELOR OF ARTS HISTORY STREAM')),
+                                DropdownMenuItem(value: 'SEBEFP', child: Text('SEBEFP - BACHELOR OF EDUCATION IN FOUNDATION PHAS')),
+                                DropdownMenuItem(value: 'HSBIKA', child: Text('HSBIKA - BACHELOR OF INDIGENOUS KNOWLEDGE SYSTEMS')),
+                                DropdownMenuItem(value: 'HSBIKC', child: Text('HSBIKC - BACHELOR OF INDIGENOUS KNOWLEDGE SYSTEMS')),
+                                DropdownMenuItem(value: 'HSBIKH', child: Text('HSBIKH - BACHELOR OF INDIGENOUS KNOWLEDGE SYSTEMS')),
+                                DropdownMenuItem(value: 'HSBIKS', child: Text('HSBIKS - BACHELOR OF INDIGENOUS KNOWLEDGE SYSTEMS')),
+                                DropdownMenuItem(value: 'HSBBSW', child: Text('HSBBSW - BACHELOR OF SOCIAL WORK')),
+                                DropdownMenuItem(value: 'HSBBT', child: Text('HSBBT - BACHELOR OF THEOLOGY')),
+                                DropdownMenuItem(value: 'HSCCCS', child: Text('HSCCCS - HIGHER CERTIFICATE IN CHORAL STUDIES')),
+                                DropdownMenuItem(value: 'HSCHCM', child: Text('HSCHCM - HIGHER CERTIFICATE IN MUSIC')),
+                                DropdownMenuItem(value: 'HSBDAS', child: Text('HSBDAS - PGDIP IN AFRICAN STUDIES')),
+                                DropdownMenuItem(value: 'HSBDGS', child: Text('HSBDGS - PGDIP IN GENDER STUDIES')),
+                                DropdownMenuItem(value: 'SEPGCE', child: Text('SEPGCE - POSTGRADUATE CERTIFICATE IN EDUCATION')),
+                              ],
+                              onChanged: (v) => setState(() => _extraQualChoices[i] =
+                                  _extraQualChoices[i].copyWith(programme: v ?? '')),
+                              validator: (v) => v == null ? 'Required' : null,
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.remove_circle_outline,
+                            color: AppColors.error, size: 20),
+                        onPressed: () =>
+                            setState(() => _extraQualChoices.removeAt(i)),
+                      ),
+                    ],
+                  ),
+                );
+              }),
+            OutlinedButton.icon(
+              onPressed: () => setState(() =>
+                  _extraQualChoices.add(const QualificationChoice())),
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('Add Programme'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.primaryLight,
+                side: const BorderSide(color: AppColors.border),
+              ),
+            ),
             const SizedBox(height: 22),
           ],
         ),
@@ -6635,6 +6732,7 @@ class _ProfileOnboardingScreenState
               faculty: _facultyCtrl.text.trim(),
               programme: _programmeCtrl.text.trim(),
             ),
+            ..._extraQualChoices,
           ],
           applicationPeriod: _applicationPeriod,
           studyMode: _studyMode,
