@@ -84,26 +84,17 @@ class AuthNotifier extends StateNotifier<AsyncValue<AuthState>> {
     try {
       final result = await _authService.signInWithGoogle();
       if (result.success) {
-        if (result.profile != null) {
+        // The saved Hive profile is the source of truth. Google only returns a
+        // name/email shell — never overwrite a returning student's saved
+        // profile (ID, address, school, subjects, results, documents) with it.
+        final existing = await _profileRepo.getProfile();
+        final profile = existing ?? result.profile;
+        if (existing == null && profile != null) {
           try {
-            final existing = await _profileRepo.getProfile();
-            if (existing != null) {
-              final merged = result.profile!.copyWith(
-                personal: existing.personal.copyWith(
-                  firstName: existing.personal.firstName.isNotEmpty ? existing.personal.firstName : null,
-                  lastName: existing.personal.lastName.isNotEmpty ? existing.personal.lastName : null,
-                ),
-                contact: existing.contact.copyWith(
-                  phone: existing.contact.phone.isNotEmpty ? existing.contact.phone : null,
-                ),
-              );
-              await _profileRepo.saveProfile(merged);
-            } else {
-              await _profileRepo.saveProfile(result.profile!);
-            }
+            await _profileRepo.saveProfile(profile);
           } catch (_) {}
         }
-        state = AsyncData(AuthState(authenticated: true, profile: result.profile));
+        state = AsyncData(AuthState(authenticated: true, profile: profile));
       }
       triggerAuthRedirect();
       return result.error;
