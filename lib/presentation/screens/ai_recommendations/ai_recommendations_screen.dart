@@ -44,31 +44,45 @@ class _AiRecommendationsScreenState
         });
         return;
       }
-      final profile = ref.read(profileProvider).valueOrNull;
-      final name = profile?.personal.firstName.isNotEmpty == true ? profile!.personal.firstName : 'there';
-      final isProfileComplete = profile != null && profile.personal.firstName.isNotEmpty &&
-          profile.grade12Subjects.isNotEmpty;
-      final greeting = isProfileComplete
-          ? "Hi there $name! I'm ACEsi\n\n"
-              "I can help you find the right university/bursary that fits your needs and style. "
-              "I can do more than that — wherever you see me, just tap/click on me and ask away."
-          : "Hi there $name! I'm ACEsi\n\n"
-              "First things first — complete your profile so I can give you the best recommendations for your needs!";
-      if (_messages.isNotEmpty && !_messages.first.text.contains(name)) {
-        setState(() {
-          _messages[0] = _ChatMessage(text: greeting, isUser: false);
-        });
-      }
+      _loadNotices();
     });
-    _loadNotices();
   }
 
   /// Show any unread ACEsi notices as chat messages, then mark them read.
   Future<void> _loadNotices() async {
     final notices = await AcesiNoticeService.fetch();
     final unread = notices.where((n) => !AcesiNoticeService.isRead(n)).toList();
-    if (!mounted || unread.isEmpty) return;
+    if (!mounted) return;
+
+    if (unread.isEmpty) {
+      // No notices: normal greeting. Existing students skip the onboarding
+      // "first things first" line entirely.
+      final profile = ref.read(profileProvider).valueOrNull;
+      final name = profile?.personal.firstName.isNotEmpty == true
+          ? profile!.personal.firstName
+          : 'there';
+      final greeting = "Hi there $name! I'm ACEsi\n\n"
+          "I can help you find the right university/bursary that fits your "
+          "needs and style. Wherever you see me, just tap/click on me and "
+          "ask away.";
+      if (_messages.isNotEmpty && !_messages.first.text.contains(name)) {
+        setState(() {
+          _messages[0] = _ChatMessage(text: greeting, isUser: false);
+        });
+      }
+      return;
+    }
+
+    final profile = ref.read(profileProvider).valueOrNull;
+    final name = profile?.personal.firstName.isNotEmpty == true
+        ? profile!.personal.firstName
+        : 'there';
     setState(() {
+      // Replace the old onboarding greeting with the notification intro.
+      _messages[0] = _ChatMessage(
+        text: 'For these topics\n\nHi, $name — a few notifications to take note of.',
+        isUser: false,
+      );
       for (final n in unread) {
         _messages.add(_ChatMessage(
           text: '${n.title}\n\n${n.body}',
@@ -76,6 +90,10 @@ class _AiRecommendationsScreenState
           isNotice: true,
         ));
       }
+      _messages.add(const _ChatMessage(
+        text: 'You can access them all on your dashboard.',
+        isUser: false,
+      ));
     });
     _scrollDown();
     for (final n in unread) {
