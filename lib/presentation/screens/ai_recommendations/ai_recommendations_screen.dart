@@ -250,6 +250,9 @@ class _AiRecommendationsScreenState
 
   @override
   void dispose() {
+    // Once the student has read the notices and leaves ACEsi, move the red
+    // badges to their respective dashboard cards.
+    AcesiNoticeService.markBadgesReadyForCards();
     _ctrl.dispose();
     _scrollCtrl.dispose();
     super.dispose();

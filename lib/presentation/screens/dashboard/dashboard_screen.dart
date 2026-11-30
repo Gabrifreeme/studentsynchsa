@@ -180,12 +180,16 @@ class DashboardScreen extends ConsumerWidget {
           children: [
             Expanded(
               child: FutureBuilder<int>(
-                future: AcesiNoticeService.unreadCount(),
+                future: AcesiNoticeService.acesiCardBadgeCount(),
                 builder: (context, snap) {
                   final count = snap.data ?? 0;
                   return tile(Icons.auto_awesome_rounded, 'ACEsi',
                       '/ai-recommendations',
-                      badge: count > 0 ? '$count' : '');
+                      badge: count == -1
+                          ? '!'
+                          : count > 0
+                              ? '$count'
+                              : '');
                 },
               ),
             ),
@@ -212,7 +216,7 @@ class DashboardScreen extends ConsumerWidget {
           children: [
             Expanded(
               child: FutureBuilder<int>(
-                future: NotificationService.remoteUnreadCount(),
+                future: AcesiNoticeService.progressCardBadgeCount(),
                 builder: (context, snap) {
                   final count = snap.data ?? 0;
                   return tile(
@@ -350,18 +354,25 @@ class _EmailCardState extends State<_EmailCard> {
                     ],
                   ),
                 ),
-                if (count > 0)
-                  Container(
+                FutureBuilder<int>(
+                  future: AcesiNoticeService.emailCardBadgeCount(),
+                  builder: (context, snap) {
+                    final acesiCount = snap.data ?? 0;
+                    final shown = acesiCount > 0 ? acesiCount : count;
+                    if (shown <= 0) return const SizedBox.shrink();
+                    return Container(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                     decoration: const BoxDecoration(
                         color: Color(0xFFFF4444), shape: BoxShape.circle),
-                    child: Text('$count',
+                    child: Text('$shown',
                         style: const TextStyle(
                             color: Colors.white,
                             fontSize: 9,
                             fontWeight: FontWeight.w700)),
-                  ),
+                    );
+                  },
+                ),
               ],
             ),
           ),
