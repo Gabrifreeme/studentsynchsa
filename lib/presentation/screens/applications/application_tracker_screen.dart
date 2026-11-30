@@ -61,8 +61,8 @@ class _ApplicationTrackerScreenState
           const Expanded(
             child: Text(
               'You have applied to four (4) universities and two (2) '
-              'bursaries/funding opportunities, of which only one (1) '
-              'university and one (1) funding application are complete.',
+              'bursaries/funding opportunities, of which three (3) '
+              'universities and two (2) funding applications are complete.',
               style: TextStyle(
                 color: AppColors.primary,
                 fontSize: 11,
@@ -101,6 +101,9 @@ class _ApplicationTrackerScreenState
           const SizedBox(height: 6),
           _detailLine('3.  UNIVEN Venda application fee ', 'R200', greenStyle,
               paid: true),
+          const SizedBox(height: 6),
+          _detailLine('4.  NSFAS funding application ', 'Complete', greenStyle,
+              paid: true),
           const SizedBox(height: 16),
           const Text('Incomplete:', style: headerStyle),
           const SizedBox(height: 8),
@@ -127,28 +130,35 @@ class _ApplicationTrackerScreenState
             ],
           ),
           const SizedBox(height: 24),
-          const Text.rich(
-            TextSpan(
-              style: TextStyle(
-                  color: AppColors.primary, fontSize: 11, height: 1.6),
-              children: [
-                TextSpan(
-                  text: '* ',
-                  style: TextStyle(
-                      color: AppColors.error, fontWeight: FontWeight.w800),
-                ),
-                TextSpan(
-                  text: 'I have noticed that you booked your NBT at the '
-                      'Plaza in Braamfontein. I will notify you 24 hours '
-                      'in advance. ',
-                ),
-                TextSpan(
-                  text: '*',
-                  style: TextStyle(
-                      color: AppColors.error, fontWeight: FontWeight.w800),
-                ),
-              ],
-            ),
+          const Text('Notifications:', style: headerStyle),
+          const SizedBox(height: 8),
+          _noticeLine('I have noticed that you booked your NBT at the '
+              'Plaza in Braamfontein. I will notify you 24 hours in advance.'),
+          const SizedBox(height: 8),
+          _noticeLine('I still notice that you have not uploaded the '
+              'consent form for NSFAS. Keep in mind that it is a very '
+              'important part of the application.'),
+        ],
+      ),
+    );
+  }
+
+  Widget _noticeLine(String text) {
+    return Text.rich(
+      TextSpan(
+        style: const TextStyle(
+            color: AppColors.primary, fontSize: 11, height: 1.6),
+        children: [
+          const TextSpan(
+            text: '* ',
+            style: TextStyle(
+                color: AppColors.error, fontWeight: FontWeight.w800),
+          ),
+          TextSpan(text: text),
+          const TextSpan(
+            text: ' *',
+            style: TextStyle(
+                color: AppColors.error, fontWeight: FontWeight.w800),
           ),
         ],
       ),
