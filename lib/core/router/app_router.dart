@@ -182,6 +182,7 @@ final appRouter = GoRouter(
       name: 'ai-recommendations',
       builder: (context, state) => AiRecommendationsScreen(
         initialMessage: state.uri.queryParameters['message'],
+        showNotices: state.uri.queryParameters['notices'] == '1',
       ),
     ),
     GoRoute(

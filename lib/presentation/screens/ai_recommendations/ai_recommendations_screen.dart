@@ -8,7 +8,14 @@ import 'package:studentsyncsa/services/ai_service.dart';
 
 class AiRecommendationsScreen extends ConsumerStatefulWidget {
   final String? initialMessage;
-  const AiRecommendationsScreen({super.key, this.initialMessage});
+  /// Only the dashboard ACEsi card (with the red badge) opens notifications.
+  /// The big Star and all other entry points open a plain chat.
+  final bool showNotices;
+  const AiRecommendationsScreen({
+    super.key,
+    this.initialMessage,
+    this.showNotices = false,
+  });
 
   @override
   ConsumerState<AiRecommendationsScreen> createState() =>
@@ -44,7 +51,21 @@ class _AiRecommendationsScreenState
         });
         return;
       }
-      _loadNotices();
+      if (widget.showNotices) {
+        _loadNotices();
+      } else {
+        // Plain chat (from the Star): show the trimmed greeting only.
+        final profile = ref.read(profileProvider).valueOrNull;
+        final name = profile?.personal.firstName.isNotEmpty == true
+            ? profile!.personal.firstName
+            : 'there';
+        setState(() {
+          _messages[0] = _ChatMessage(
+            text: 'Hi, $name\n\nWhenever you see me, just tap and ask away.',
+            isUser: false,
+          );
+        });
+      }
     });
   }
 

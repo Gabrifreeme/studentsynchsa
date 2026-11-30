@@ -187,7 +187,7 @@ class DashboardScreen extends ConsumerWidget {
                 builder: (context, snap) {
                   final count = snap.data ?? 0;
                   return tile(Icons.auto_awesome_rounded, 'ACEsi',
-                      '/ai-recommendations',
+                      '/ai-recommendations?notices=1',
                       badge: count == -1
                           ? '!'
                           : count > 0
