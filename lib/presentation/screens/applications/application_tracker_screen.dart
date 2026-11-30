@@ -115,9 +115,12 @@ class _ApplicationTrackerScreenState
                   text: TextSpan(
                     style: lineStyle,
                     children: [
-                      TextSpan(
+                      const TextSpan(
                         text: 'UCT Cape Town application fee ',
-                        style: greenStyle,
+                        style: TextStyle(
+                            color: AppColors.primary,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600),
                       ),
                       TextSpan(text: 'R100', style: greenStyle),
                       const TextSpan(text: '   '),
