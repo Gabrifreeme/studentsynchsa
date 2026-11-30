@@ -17,8 +17,11 @@ class AcesiNotice {
 /// watcher, plus the progress reminders) into ACEsi notices, and tracks which
 /// ones the student has seen in chat.
 class AcesiNoticeService {
+  // Badge flags: keep the red dashboard badges visible until the student acts.
   static const _nbtFlag = 'acesiNoticeNbtRead';
   static const _consentFlag = 'acesiNoticeConsentRead';
+  // Chat flags: a notice is shown inside ACEsi once, then not repeated.
+  static const _shownPrefix = 'acesiNoticeShown_';
 
   static Future<List<AcesiNotice>> fetch() async {
     final notices = <AcesiNotice>[
@@ -83,5 +86,22 @@ class AcesiNoticeService {
   static Future<int> unreadCount() async {
     final notices = await fetch();
     return notices.where((n) => !isRead(n)).length;
+  }
+
+  /// Whether a notice has already been shown inside ACEsi chat. Separate from
+  /// the badge-read flag so the red dashboard badge stays at its place while
+  /// the chat message is not repeated on the next visit.
+  static bool isShownInChat(AcesiNotice notice) {
+    return HiveDatabase.settings.get('$_shownPrefix${notice.id}') == 'true';
+  }
+
+  static Future<void> markShownInChat(AcesiNotice notice) async {
+    await HiveDatabase.settings.put('$_shownPrefix${notice.id}', 'true');
+  }
+
+  /// Notices that still need to be shown inside ACEsi chat.
+  static Future<List<AcesiNotice>> fetchForChat() async {
+    final notices = await fetch();
+    return notices.where((n) => !isShownInChat(n)).toList();
   }
 }

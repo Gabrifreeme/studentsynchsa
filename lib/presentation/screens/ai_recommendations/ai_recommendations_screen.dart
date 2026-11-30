@@ -48,11 +48,10 @@ class _AiRecommendationsScreenState
     });
   }
 
-  /// Show any unread ACEsi notices as chat messages, then mark them read so
-  /// the red dashboard badges clear once the student has seen them.
+  /// Show ACEsi notices in chat once. The red dashboard badges stay visible
+  /// (tracked separately) at their respective places until the student acts.
   Future<void> _loadNotices() async {
-    final notices = await AcesiNoticeService.fetch();
-    final unread = notices.where((n) => !AcesiNoticeService.isRead(n)).toList();
+    final unread = await AcesiNoticeService.fetchForChat();
     if (!mounted) return;
 
     if (unread.isEmpty) {
@@ -98,9 +97,8 @@ class _AiRecommendationsScreenState
     });
     _scrollDown();
     for (final n in unread) {
-      await AcesiNoticeService.markRead(n);
+      await AcesiNoticeService.markShownInChat(n);
     }
-    if (mounted) setState(() {});
   }
 
   Future<void> _sendMessage(String text) async {
