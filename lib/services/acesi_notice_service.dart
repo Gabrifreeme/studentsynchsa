@@ -172,17 +172,16 @@ class AcesiNoticeService {
         .length;
   }
 
-  /// Reset the test state once so the full notification sequence can be run
-  /// again from the start (ACEsi "!" first, then badges on the cards).
-  static Future<void> resetTestStateOnce() async {
-    const resetFlag = 'acesiNoticeTestReset_v2';
-    if (HiveDatabase.settings.get(resetFlag) == 'true') return;
+  /// Reset the test state on EVERY app start so each fresh open begins with
+  /// only the ACEsi "!" badge. The other cards' badges appear only after the
+  /// student has opened and closed ACEsi.
+  static Future<void> resetTestStateOnStart() async {
     final keys = HiveDatabase.settings.keys.toList();
     for (final k in keys) {
       if (k.startsWith(_shownPrefix) || k.startsWith(_badgePrefix) || k == _acesiReady) {
         await HiveDatabase.settings.delete(k);
       }
     }
-    await HiveDatabase.settings.put(resetFlag, 'true');
+    revision.value++;
   }
 }

@@ -25,7 +25,7 @@ void main() async {
   );
 
   await HiveDatabase.init();
-  await AcesiNoticeService.resetTestStateOnce();
+  await AcesiNoticeService.resetTestStateOnStart();
   await ProfileRecoveryService.run();
   await ProfileResetService.run();
   await NotificationService.init();
