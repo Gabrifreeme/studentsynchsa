@@ -29,6 +29,7 @@ class _ApplicationTrackerScreenState
           padding: const EdgeInsets.all(11),
           children: [
             _buildSummaryCard(),
+            _buildProgressDetails(),
             const SizedBox(height: 8),
             appsAsync.when(
               data: (apps) {
@@ -72,6 +73,68 @@ class _ApplicationTrackerScreenState
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildProgressDetails() {
+    const headerStyle = TextStyle(
+        color: AppColors.primary, fontSize: 11, fontWeight: FontWeight.w800);
+    const lineStyle = TextStyle(
+        color: AppColors.textPrimary, fontSize: 11, height: 1.6);
+    const greenStyle = TextStyle(
+        color: AppColors.success, fontSize: 11, fontWeight: FontWeight.w700);
+    const redStyle = TextStyle(
+        color: AppColors.error, fontSize: 11, fontWeight: FontWeight.w700);
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Complete:', style: headerStyle),
+          const SizedBox(height: 8),
+          _detailLine('1.  NWU (Potchefstroom) application fee ', 'R300', greenStyle,
+              paid: true),
+          const SizedBox(height: 6),
+          _detailLine('2.  UFS Bloemfontein application fee ', 'R350', greenStyle,
+              paid: true),
+          const SizedBox(height: 16),
+          const Text('Incomplete:', style: headerStyle),
+          const SizedBox(height: 8),
+          _detailLine('UCT Cape Town application fee ', 'R750', lineStyle),
+          const SizedBox(height: 6),
+          const Text('NBT', style: redStyle),
+          const SizedBox(height: 6),
+          _detailLine('UNIVEN Venda application fee ', 'R200', greenStyle,
+              paid: true),
+          const SizedBox(height: 24),
+          const Text(
+            'I have noticed that you booked your NBT at the Plaza in '
+            'Braamfontein. I will notify you 24 hours in advance.',
+            style: TextStyle(
+                color: AppColors.primary, fontSize: 11, height: 1.6),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _detailLine(String label, String amount, TextStyle style,
+      {bool paid = false}) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(
+          child: RichText(
+            text: TextSpan(style: style, children: [
+              TextSpan(text: label),
+              TextSpan(text: amount),
+            ]),
+          ),
+        ),
+        if (paid)
+          const Icon(Icons.check_circle, color: AppColors.success, size: 16),
+      ],
     );
   }
 
