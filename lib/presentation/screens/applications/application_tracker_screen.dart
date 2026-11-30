@@ -25,28 +25,51 @@ class _ApplicationTrackerScreenState
         appBar: AppBar(
           title: const Text('Your Progress'),
         ),
-        body: appsAsync.when(
-          data: (apps) {
-            if (apps.isEmpty) return const SizedBox.shrink();
-            return RefreshIndicator(
-              onRefresh: () async {
-                ref.invalidate(applicationsProvider);
-                await Future.delayed(const Duration(milliseconds: 300));
+        body: ListView(
+          padding: const EdgeInsets.all(11),
+          children: [
+            _buildSummaryCard(),
+            const SizedBox(height: 8),
+            appsAsync.when(
+              data: (apps) {
+                if (apps.isEmpty) return const SizedBox.shrink();
+                return Column(
+                  children: apps.map(_buildAppCard).toList(),
+                );
               },
-              child: ListView.builder(
-                padding: const EdgeInsets.all(11),
-                itemCount: apps.length,
-                itemBuilder: (_, i) => _buildAppCard(apps[i]),
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (e, _) => EmptyState(
+                icon: Icons.error_outline,
+                title: 'Error loading applications',
+                subtitle: e.toString(),
               ),
-            );
-          },
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => EmptyState(
-            icon: Icons.error_outline,
-            title: 'Error loading applications',
-            subtitle: e.toString(),
-          ),
+            ),
+          ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildSummaryCard() {
+    return AppCard(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const StarIcon(Icons.assignment_rounded, size: 18),
+          const SizedBox(width: 7),
+          const Expanded(
+            child: Text(
+              'You have applied to four (4) universities and two (2) '
+              'bursaries/funding opportunities, of which only one (1) '
+              'university and one (1) funding application are complete.',
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 11,
+                height: 1.6,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
