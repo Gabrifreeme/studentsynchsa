@@ -114,14 +114,19 @@ class _ApplicationTrackerScreenState
                   color: AppColors.primary, fontSize: 11, height: 1.6),
               children: [
                 TextSpan(
-                  text: '** ',
+                  text: '* ',
                   style: TextStyle(
                       color: AppColors.error, fontWeight: FontWeight.w800),
                 ),
                 TextSpan(
                   text: 'I have noticed that you booked your NBT at the '
                       'Plaza in Braamfontein. I will notify you 24 hours '
-                      'in advance.',
+                      'in advance. ',
+                ),
+                TextSpan(
+                  text: '*',
+                  style: TextStyle(
+                      color: AppColors.error, fontWeight: FontWeight.w800),
                 ),
               ],
             ),
