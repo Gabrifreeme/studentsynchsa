@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:studentsyncsa/core/theme/app_theme.dart';
-import 'package:studentsyncsa/core/utils/offline_download.dart';
+import 'package:studentsyncsa/presentation/screens/funding/in_app_guide_screen.dart';
 
 class OfflineTab extends StatelessWidget {
   final String universityId;
@@ -26,8 +26,14 @@ class _GuideCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 16),
       child: InkWell(
         borderRadius: BorderRadius.circular(8),
-        onTap: () => openAsset(
-            'assets/offline/guides/$universityId.html'),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => InAppGuideScreen(
+              assetPath: 'assets/offline/guides/$universityId.html',
+              title: 'University Offline Guide',
+            ),
+          ),
+        ),
         child: Padding(
           padding: const EdgeInsets.all(11),
           child: Row(

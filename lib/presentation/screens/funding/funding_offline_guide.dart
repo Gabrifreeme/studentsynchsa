@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:studentsyncsa/core/theme/app_theme.dart';
-import 'package:studentsyncsa/core/utils/offline_download.dart';
+import 'package:studentsyncsa/presentation/screens/funding/in_app_guide_screen.dart';
 
 /// Offline guide card for a funding provider — mirrors the universities'
 /// "University Offline Guide" card.
 class FundingOfflineGuide extends StatelessWidget {
   final String bursaryId;
+  final String title;
 
-  const FundingOfflineGuide({super.key, required this.bursaryId});
+  const FundingOfflineGuide({
+    super.key,
+    required this.bursaryId,
+    this.title = 'Funding Offline Guide',
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -20,7 +25,14 @@ class FundingOfflineGuide extends StatelessWidget {
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(8),
-        onTap: () => openAsset('assets/offline/funding_guides/$bursaryId.html'),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => InAppGuideScreen(
+              assetPath: 'assets/offline/funding_guides/$bursaryId.html',
+              title: title,
+            ),
+          ),
+        ),
         child: Padding(
           padding: const EdgeInsets.all(11),
           child: Row(

@@ -91,7 +91,10 @@ class FundingDetailScreen extends StatelessWidget {
                   AppCard(
                     child: SizedBox(
                       width: double.infinity,
-                      child: FundingOfflineGuide(bursaryId: bursary.id),
+                      child: FundingOfflineGuide(
+                        bursaryId: bursary.id,
+                        title: '${bursary.name} Offline Guide',
+                      ),
                     ),
                   ),
                   const SizedBox(height: 6),
