@@ -206,7 +206,16 @@ class DashboardScreen extends ConsumerWidget {
         const SizedBox(height: AppSpaces.sm),
         Row(
           children: [
-            Expanded(child: tile(Icons.chat_rounded, 'Community', '/chat')),
+            Expanded(
+              child: FutureBuilder<int>(
+                future: AcesiNoticeService.communityCardBadgeCount(),
+                builder: (context, snap) {
+                  final count = snap.data ?? 0;
+                  return tile(Icons.chat_rounded, 'Community', '/chat',
+                      badge: count > 0 ? '$count' : '');
+                },
+              ),
+            ),
             const SizedBox(width: AppSpaces.sm),
             Expanded(child: tile(Icons.school_rounded, 'Universities', '/universities')),
           ],

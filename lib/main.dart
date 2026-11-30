@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:studentsyncsa/core/router/app_router.dart';
 import 'package:studentsyncsa/core/theme/app_theme.dart';
 import 'package:studentsyncsa/data/datasources/local/hive_database.dart';
+import 'package:studentsyncsa/services/acesi_notice_service.dart';
 import 'package:studentsyncsa/services/ai_service.dart';
 import 'package:studentsyncsa/services/notification_service.dart';
 import 'package:studentsyncsa/services/profile_recovery_service.dart';
@@ -24,6 +25,7 @@ void main() async {
   );
 
   await HiveDatabase.init();
+  await AcesiNoticeService.resetTestStateOnce();
   await ProfileRecoveryService.run();
   await ProfileResetService.run();
   await NotificationService.init();

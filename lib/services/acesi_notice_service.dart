@@ -2,7 +2,7 @@ import 'package:studentsyncsa/data/datasources/local/hive_database.dart';
 import 'package:studentsyncsa/services/notification_service.dart';
 
 /// Which dashboard card a notice belongs to once it has been read in ACEsi.
-enum AcesiBadgeTarget { acesi, email, progress }
+enum AcesiBadgeTarget { acesi, email, progress, community }
 
 /// A notice that ACEsi explains to the student inside the ACEsi chat screen.
 class AcesiNotice {
@@ -50,7 +50,7 @@ class AcesiNoticeService {
           title: 'Chat notifications',
           body: 'You have three chat notifications in Community. Open '
               'Community from your dashboard to read and reply to them.',
-          badgeTarget: AcesiBadgeTarget.acesi,
+          badgeTarget: AcesiBadgeTarget.community,
         ),
         AcesiNotice(
           id: 'nbt-booking',
@@ -156,5 +156,27 @@ class AcesiNoticeService {
     return notices
         .where((n) => n.badgeTarget == AcesiBadgeTarget.progress && hasBadge(n))
         .length;
+  }
+
+  static Future<int> communityCardBadgeCount() async {
+    if (!badgesReadyForCards) return 0;
+    final notices = await fetch();
+    return notices
+        .where((n) => n.badgeTarget == AcesiBadgeTarget.community && hasBadge(n))
+        .length;
+  }
+
+  /// Reset the test state once so the full notification sequence can be run
+  /// again from the start (ACEsi "!" first, then badges on the cards).
+  static Future<void> resetTestStateOnce() async {
+    const resetFlag = 'acesiNoticeTestReset_v2';
+    if (HiveDatabase.settings.get(resetFlag) == 'true') return;
+    final keys = HiveDatabase.settings.keys.toList();
+    for (final k in keys) {
+      if (k.startsWith(_shownPrefix) || k.startsWith(_badgePrefix) || k == _acesiReady) {
+        await HiveDatabase.settings.delete(k);
+      }
+    }
+    await HiveDatabase.settings.put(resetFlag, 'true');
   }
 }
