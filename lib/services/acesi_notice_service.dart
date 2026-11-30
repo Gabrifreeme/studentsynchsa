@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:studentsyncsa/data/datasources/local/hive_database.dart';
 import 'package:studentsyncsa/services/notification_service.dart';
 
@@ -24,6 +25,10 @@ class AcesiNotice {
 ///  - shown-in-chat: the notice was read inside ACEsi (chat message not repeated)
 ///  - badge: red badge on the dashboard, kept until the student acts on it
 class AcesiNoticeService {
+  /// Bumped whenever badge state changes so the dashboard rebuilds its badges
+  /// immediately when the student returns from ACEsi.
+  static final ValueNotifier<int> revision = ValueNotifier<int>(0);
+
   static const _shownPrefix = 'acesiNoticeShown_';
   static const _badgePrefix = 'acesiNoticeBadge_';
   static const _acesiReady = 'acesiNoticeReadyForCards';
@@ -115,6 +120,7 @@ class AcesiNoticeService {
       await HiveDatabase.settings.put('$_badgePrefix${n.id}', 'true');
     }
     await HiveDatabase.settings.put(_acesiReady, 'true');
+    revision.value++;
   }
 
   static bool hasBadge(AcesiNotice notice) {

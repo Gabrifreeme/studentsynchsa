@@ -174,7 +174,9 @@ class DashboardScreen extends ConsumerWidget {
 
     final profileExists = _profileExistsInHive(ref);
 
-    return Column(
+    return ValueListenableBuilder<int>(
+      valueListenable: AcesiNoticeService.revision,
+      builder: (context, _, child) => Column(
       children: [
         Row(
           children: [
@@ -269,6 +271,7 @@ class DashboardScreen extends ConsumerWidget {
           ),
         ),
       ],
+      ),
     );
   }
 
