@@ -61,10 +61,8 @@ class _AiRecommendationsScreenState
       final name = profile?.personal.firstName.isNotEmpty == true
           ? profile!.personal.firstName
           : 'there';
-      final greeting = "Hi there $name! I'm ACEsi\n\n"
-          "I can help you find the right university/bursary that fits your "
-          "needs and style. Wherever you see me, just tap/click on me and "
-          "ask away.";
+      final greeting = "Hi, $name\n\n"
+          "Whenever you see me, just tap and ask away.";
       if (_messages.isNotEmpty && !_messages.first.text.contains(name)) {
         setState(() {
           _messages[0] = _ChatMessage(text: greeting, isUser: false);

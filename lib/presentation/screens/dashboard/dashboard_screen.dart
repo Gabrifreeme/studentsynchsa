@@ -95,7 +95,7 @@ class DashboardScreen extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
           child: Column(
             children: [
-              _buildStarCta(context, firstName),
+              _buildStarCta(context, firstName, _profileExistsInHive(ref)),
               const SizedBox(height: 7),
               _PrivacyConsentBanner(),
               const SizedBox(height: 16),
@@ -112,7 +112,8 @@ class DashboardScreen extends ConsumerWidget {
   /// Bottom-centre card for email alerts pushed by ACEsi.
   Widget _buildEmailCard(BuildContext context) => const _EmailCard();
 
-  Widget _buildStarCta(BuildContext context, String firstName) {
+  Widget _buildStarCta(
+      BuildContext context, String firstName, bool profileExists) {
     final mobile = MediaQuery.of(context).size.width < 600;
     return GestureDetector(
       onTap: () => context.push('/ai-recommendations'),
@@ -136,7 +137,7 @@ class DashboardScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              'Welcome, $firstName!',
+              'Hello, $firstName!',
               style: TextStyle(
                 color: AppColors.textPrimary,
                 fontSize: mobile ? 18 : 14,
@@ -146,7 +147,7 @@ class DashboardScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              'Tap the Star to begin',
+              profileExists ? 'Keep tapping me' : 'Tap the Star to begin',
               style: TextStyle(
                 color: AppColors.textMuted,
                 fontSize: mobile ? 12 : 10,
