@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:studentsyncsa/core/theme/app_theme.dart';
 import 'package:studentsyncsa/presentation/providers/profile_provider.dart';
 import 'package:studentsyncsa/presentation/widgets/common_widgets.dart';
+import 'package:studentsyncsa/services/acesi_notice_service.dart';
 import 'package:studentsyncsa/services/ai_service.dart';
 
 class AiRecommendationsScreen extends ConsumerStatefulWidget {
@@ -59,6 +60,28 @@ class _AiRecommendationsScreenState
         });
       }
     });
+    _loadNotices();
+  }
+
+  /// Show any unread ACEsi notices as chat messages, then mark them read.
+  Future<void> _loadNotices() async {
+    final notices = await AcesiNoticeService.fetch();
+    final unread = notices.where((n) => !AcesiNoticeService.isRead(n)).toList();
+    if (!mounted || unread.isEmpty) return;
+    setState(() {
+      for (final n in unread) {
+        _messages.add(_ChatMessage(
+          text: '${n.title}\n\n${n.body}',
+          isUser: false,
+          isNotice: true,
+        ));
+      }
+    });
+    _scrollDown();
+    for (final n in unread) {
+      await AcesiNoticeService.markRead(n);
+    }
+    if (mounted) setState(() {});
   }
 
   Future<void> _sendMessage(String text) async {
@@ -309,10 +332,12 @@ enum StarMessageState { success, error }
 class _ChatMessage {
   final String text;
   final bool isUser;
+  final bool isNotice;
   final StarMessageState state;
   const _ChatMessage({
     required this.text,
     required this.isUser,
+    this.isNotice = false,
     this.state = StarMessageState.success,
   });
 }
@@ -339,9 +364,14 @@ class _ChatBubble extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: message.isUser
-                    ? AppColors.primary.withValues(alpha: 0.2)
-                    : AppColors.card,
+                color: message.isNotice
+                    ? AppColors.primary.withValues(alpha: 0.12)
+                    : message.isUser
+                        ? AppColors.primary.withValues(alpha: 0.2)
+                        : AppColors.card,
+                border: message.isNotice
+                    ? Border.all(color: AppColors.starGold.withValues(alpha: 0.6))
+                    : null,
                 borderRadius: BorderRadius.only(
                   topLeft: const Radius.circular(16),
                   topRight: const Radius.circular(16),
@@ -354,6 +384,17 @@ class _ChatBubble extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (message.isNotice)
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 5),
+                      child: Text(
+                        'ACEsi notification',
+                        style: TextStyle(
+                            color: AppColors.starGold,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w800),
+                      ),
+                    ),
                   Text(
                     message.text,
                     style: const TextStyle(

@@ -11,6 +11,7 @@ import 'package:studentsyncsa/presentation/providers/auth_provider.dart';
 import 'package:studentsyncsa/presentation/providers/profile_provider.dart';
 import 'package:studentsyncsa/presentation/providers/sidebar_provider.dart';
 import 'package:studentsyncsa/presentation/widgets/common_widgets.dart';
+import 'package:studentsyncsa/services/acesi_notice_service.dart';
 import 'package:studentsyncsa/services/notification_service.dart';
 
 /// Checks whether a saved profile exists in Hive (i.e. this is a returning student).
@@ -178,8 +179,16 @@ class DashboardScreen extends ConsumerWidget {
         Row(
           children: [
             Expanded(
-                child: tile(Icons.auto_awesome_rounded, 'ACEsi',
-                    '/ai-recommendations')),
+              child: FutureBuilder<int>(
+                future: AcesiNoticeService.unreadCount(),
+                builder: (context, snap) {
+                  final count = snap.data ?? 0;
+                  return tile(Icons.auto_awesome_rounded, 'ACEsi',
+                      '/ai-recommendations',
+                      badge: count > 0 ? '$count' : '');
+                },
+              ),
+            ),
             const SizedBox(width: AppSpaces.sm),
             Expanded(
               child: tile(
