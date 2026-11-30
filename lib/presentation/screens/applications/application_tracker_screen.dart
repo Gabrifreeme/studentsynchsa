@@ -98,21 +98,33 @@ class _ApplicationTrackerScreenState
           const SizedBox(height: 6),
           _detailLine('2.  UFS Bloemfontein application fee ', 'R350', greenStyle,
               paid: true),
+          const SizedBox(height: 6),
+          _detailLine('3.  UNIVEN Venda application fee ', 'R200', greenStyle,
+              paid: true),
           const SizedBox(height: 16),
           const Text('Incomplete:', style: headerStyle),
           const SizedBox(height: 8),
-          _detailLine('UCT Cape Town application fee ', 'R750', lineStyle),
+          _detailLine('UCT Cape Town application fee ', 'R100', lineStyle),
           const SizedBox(height: 6),
           const Text('NBT', style: redStyle),
-          const SizedBox(height: 6),
-          _detailLine('UNIVEN Venda application fee ', 'R200', greenStyle,
-              paid: true),
           const SizedBox(height: 24),
-          const Text(
-            'I have noticed that you booked your NBT at the Plaza in '
-            'Braamfontein. I will notify you 24 hours in advance.',
-            style: TextStyle(
-                color: AppColors.primary, fontSize: 11, height: 1.6),
+          const Text.rich(
+            TextSpan(
+              style: TextStyle(
+                  color: AppColors.primary, fontSize: 11, height: 1.6),
+              children: [
+                TextSpan(
+                  text: '** ',
+                  style: TextStyle(
+                      color: AppColors.error, fontWeight: FontWeight.w800),
+                ),
+                TextSpan(
+                  text: 'I have noticed that you booked your NBT at the '
+                      'Plaza in Braamfontein. I will notify you 24 hours '
+                      'in advance.',
+                ),
+              ],
+            ),
           ),
         ],
       ),
