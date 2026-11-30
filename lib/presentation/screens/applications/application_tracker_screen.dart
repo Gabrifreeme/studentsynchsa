@@ -104,9 +104,28 @@ class _ApplicationTrackerScreenState
           const SizedBox(height: 16),
           const Text('Incomplete:', style: headerStyle),
           const SizedBox(height: 8),
-          _detailLine('UCT Cape Town application fee ', 'R100', lineStyle),
-          const SizedBox(height: 6),
-          const Text('NBT', style: redStyle),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: RichText(
+                  text: TextSpan(
+                    style: lineStyle,
+                    children: [
+                      TextSpan(
+                        text: 'UCT Cape Town application fee ',
+                        style: greenStyle,
+                      ),
+                      TextSpan(text: 'R100', style: greenStyle),
+                      const TextSpan(text: '   '),
+                      const TextSpan(text: 'NBT', style: redStyle),
+                    ],
+                  ),
+                ),
+              ),
+              const Icon(Icons.cancel, color: AppColors.error, size: 16),
+            ],
+          ),
           const SizedBox(height: 24),
           const Text.rich(
             TextSpan(
