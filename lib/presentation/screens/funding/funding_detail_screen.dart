@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:studentsyncsa/core/theme/app_theme.dart';
 import 'package:studentsyncsa/data/datasources/mock_bursary_data.dart';
 import 'package:studentsyncsa/presentation/widgets/common_widgets.dart';
@@ -141,14 +143,7 @@ class FundingDetailScreen extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       OutlinedButton.icon(
-                        onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => FundingWebViewScreen(
-                              url: bursary.applicationUrl,
-                              name: bursary.name,
-                            ),
-                          ),
-                        ),
+                        onPressed: () => _openApplication(context, bursary),
                         icon: const StarIcon(Icons.auto_awesome_rounded, size: 16),
                         label: const Text('Apply'),
                         style: OutlinedButton.styleFrom(
@@ -181,6 +176,35 @@ class FundingDetailScreen extends StatelessWidget {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  /// On web, go straight to the provider's application site — no intermediate
+  /// "Open Portal" page, so the student never has to hunt for the form.
+  /// On mobile the in-app WebView with Star auto-fill is used instead.
+  void _openApplication(BuildContext context, dynamic bursary) async {
+    if (kIsWeb) {
+      final uri = Uri.parse(bursary.applicationUrl as String);
+      try {
+        if (await canLaunchUrl(uri)) {
+          await launchUrl(uri, mode: LaunchMode.externalApplication);
+          return;
+        }
+      } catch (_) {}
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not open ${bursary.applicationUrl}')),
+        );
+      }
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => FundingWebViewScreen(
+          url: bursary.applicationUrl,
+          name: bursary.name,
         ),
       ),
     );
