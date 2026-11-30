@@ -63,8 +63,9 @@ class _ApplicationTrackerScreenState
               'bursaries/funding opportunities, of which only one (1) '
               'university and one (1) funding application are complete.',
               style: TextStyle(
-                color: AppColors.textPrimary,
+                color: AppColors.primary,
                 fontSize: 11,
+                fontWeight: FontWeight.w600,
                 height: 1.6,
               ),
             ),
