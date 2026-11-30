@@ -220,14 +220,23 @@ class _FundingCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: logoColor.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(AppSpaces.radius),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(AppSpaces.radius),
+                child: Image.asset(
+                  'assets/logos/${b.id}.png',
+                  width: 40,
+                  height: 40,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, _, _) => Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: logoColor.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(AppSpaces.radius),
+                    ),
+                    child: const StarIcon(Icons.school_outlined, size: 22),
+                  ),
                 ),
-                child: const StarIcon(Icons.school_outlined, size: 22),
               ),
               const SizedBox(width: AppSpaces.xs + 2),
               Expanded(
