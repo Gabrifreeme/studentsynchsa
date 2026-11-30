@@ -6,7 +6,7 @@ import 'package:studentsyncsa/data/datasources/local/hive_database.dart';
 /// sign-in bug. Runs once, guarded by a Hive flag, and only when the saved
 /// profile is empty or a name-only shell (no address and no subjects).
 class ProfileRecoveryService {
-  static const _flag = 'profileRecoveryDone_v1';
+  static const _flag = 'profileRecoveryDone_v2';
 
   // Values recovered from Chrome's earlier stored copy of the profile.
   // Fields that were garbled by LevelDB encoding are intentionally left blank.
