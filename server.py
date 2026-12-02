@@ -3680,23 +3680,13 @@ def _refresh_runtime_keys():
 
 def _chat_providers(domain=""):
     _refresh_runtime_keys()
-    """Working provider chain: Groq, then Gemini, then OpenRouter free models.
-
-    Only providers whose key/model pair was verified live belong here. Each
-    provider appears twice so a spent or rate-limited model falls through to
-    the other model on the same provider before the next provider is tried.
-    Browser work gets GROQ_MODEL_BROWSER. Returns (name, endpoint, key, model).
+    """Working provider chain: ONLY local Ollama qwen2.5:3b.
+    All cloud models (Groq, Gemini, OpenRouter) are disabled for this test.
+    Returns (name, endpoint, key, model).
     """
-    groq_model = (GROQ_MODEL_BROWSER if domain in _BROWSER_DOMAINS and
-                  GROQ_MODEL_BROWSER else GROQ_MODEL)
-    return [
-        ("Groq", GROQ_ENDPOINT, GROQ_API_KEY, groq_model),
-        ("Groq", GROQ_ENDPOINT, GROQ_API_KEY, GROQ_FALLBACKS[0]),
-        ("Gemini", GEMINI_ENDPOINT, GEMINI_API_KEY, GEMINI_MODEL),
-        ("Gemini", GEMINI_ENDPOINT, GEMINI_API_KEY, GEMINI_FALLBACK_MODELS[0]),
-        ("OpenRouter", OPENROUTER_ENDPOINT, OPENROUTER_API_KEY, OPENROUTER_MODEL),
-        ("OpenRouter", OPENROUTER_ENDPOINT, OPENROUTER_API_KEY, OPENROUTER_FALLBACKS[0]),
-    ]
+    # Cloud models Groq/Gemini/OpenRouter are commented out for local-only Qwen test.
+    # Ollama is handled separately via _find_provider_for_model() when preferred_model matches.
+    return []
 
 
 def _ollama_chain_entry():
