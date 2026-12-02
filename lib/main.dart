@@ -23,18 +23,55 @@ void main() async {
     ),
   );
 
-  await HiveDatabase.init();
-  await AcesiNoticeService.resetTestStateOnStart();
-  await ProfileRecoveryService.run();
-  await NotificationService.init();
-  SyncService.init();
-  AiService.warmUp();
+  // Render the app first. Nothing below may block or prevent the first frame;
+  // a hanging/throwing `await` must never leave a permanent white screen.
+  try {
+    await HiveDatabase.init().timeout(const Duration(seconds: 5));
+  } catch (e) {
+    // ignore: avoid_print
+    print('HiveDatabase.init failed/timed out: $e');
+  }
 
   runApp(
     const ProviderScope(
       child: StudentSyncSaApp(),
     ),
   );
+
+  // Post-startup init: fire-and-forget, never blocking first frame, never
+  // swallowing errors silently.
+  Future<void>(() async {
+    try {
+      await AcesiNoticeService.resetTestStateOnStart();
+    } catch (e) {
+      // ignore: avoid_print
+      print('AcesiNoticeService.resetTestStateOnStart error: $e');
+    }
+    try {
+      await ProfileRecoveryService.run();
+    } catch (e) {
+      // ignore: avoid_print
+      print('ProfileRecoveryService.run error: $e');
+    }
+    try {
+      await NotificationService.init();
+    } catch (e) {
+      // ignore: avoid_print
+      print('NotificationService.init error: $e');
+    }
+    try {
+      SyncService.init();
+    } catch (e) {
+      // ignore: avoid_print
+      print('SyncService.init error: $e');
+    }
+    try {
+      AiService.warmUp();
+    } catch (e) {
+      // ignore: avoid_print
+      print('AiService.warmUp error: $e');
+    }
+  });
 }
 
 class StudentSyncSaApp extends ConsumerWidget {

@@ -41,7 +41,7 @@ class AboutScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: const [
-                        _AboutRow('Version', '1.0.0'),
+                        _AboutRow('Version', '1.0.2'),
                         _AboutRow('Powered by', 'ACEsi'),
                         _AboutRow('Assistant', 'ACEsi'),
                       ],

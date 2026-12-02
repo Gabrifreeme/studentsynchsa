@@ -146,7 +146,7 @@ class SettingsScreen extends ConsumerWidget {
             AppCard(
               child: Column(
                 children: [
-                  _AboutRow('Version', '1.0.0'),
+                  _AboutRow('Version', '1.0.2'),
                   _AboutRow('Made for', 'South African Students'),
                   _AboutRow('AI Assistant', 'ACEsi',
                       trailing: const StarAvatar(size: 16)),
