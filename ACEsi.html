@@ -4707,8 +4707,7 @@ git add -u (stage tracked)</label
 
               <option value="gemini">Gemini</option>
 
-              <option value="ollama">Ollama (local)</option>
-
+              
 
 
 
@@ -4761,7 +4760,7 @@ git add -u (stage tracked)</label
 
               <option value="qwen/qwen3.8-27b">qwen/qwen3.8-27b</option>
 
-              <option value="qwen2.5:7b" selected>qwen2.5:7b (Ollama local)</option>
+              <option value="openai/gpt-oss-120b" selected>openai/gpt-oss-120b</option>
 
             </select>
 
@@ -11562,11 +11561,23 @@ let _geoPayload = {};
 
         modelSelect.innerHTML = "";
 
-        // Only models behind the two verified working keys.
-        var models = provider === "ollama"
-          ? ["qwen2.5:7b"]
-          : provider === "gemini"
-            ? ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
+        // Cloud models only. Local Qwen was removed; OpenRouter free models
+        // are the third fallback alongside Groq and Gemini.
+        var models = provider === "gemini"
+          ? ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
+          : provider === "openrouter"
+            ? [
+                "nvidia/nemotron-3.5-super-vl:free",
+                "nvidia/nemotron-3.5-lightning:free",
+                "nvidia/nemotron-3-ultra-550b-a55b:free",
+                "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+                "baidu/ernie-5.5-flash-preview:free",
+                "google/gemma-4-26b-a4b-it:free",
+                "google/gemma-4-31b-it:free",
+                "liquid/lfm-3-1.7b:free",
+                "recursive/flint-v1.0:free",
+                "scaledown/toolcall:free"
+              ]
             : ["openai/gpt-oss-120b", "qwen/qwen3.8-27b"];
 
         models.forEach(function (m) {
@@ -11659,8 +11670,11 @@ let _geoPayload = {};
 
         // Read BOTH saved values first. Rebuilding the options must not write
         // its default model over the one we are about to restore.
-        var provider = localStorage.getItem("ace_selected_provider") || d.provider || "groq";
-        var savedModel = localStorage.getItem("ace_selected_model") || d.model || "";
+        // Server config is authoritative: the model saved in Settings is the
+        // one that actually runs. Only fall back to localStorage if the server
+        // has no saved model yet.
+        var provider = d.provider || localStorage.getItem("ace_selected_provider") || "groq";
+        var savedModel = d.model || localStorage.getItem("ace_selected_model") || "";
         p.value = provider;
 
         updateModelsForProvider();
@@ -11675,11 +11689,24 @@ let _geoPayload = {};
 
       // Bottom status-bar model picker (second picker, kept in sync with Settings)
       function getAllModels() {
-        return ["openai/gpt-oss-120b", "qwen/qwen3.8-27b", "gemini-3.8-flash", "gemini-3.5-flash-lite", "qwen2.5:7b"];
+        return [
+          "openai/gpt-oss-120b", "qwen/qwen3.8-27b",
+          "gemini-3.8-flash", "gemini-3.5-flash-lite",
+          "nvidia/nemotron-3.5-super-vl:free",
+          "nvidia/nemotron-3.5-lightning:free",
+          "nvidia/nemotron-3-ultra-550b-a55b:free",
+          "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+          "baidu/ernie-5.5-flash-preview:free",
+          "google/gemma-4-26b-a4b-it:free",
+          "google/gemma-4-31b-it:free",
+          "liquid/lfm-3-1.7b:free",
+          "recursive/flint-v1.0:free",
+          "scaledown/toolcall:free"
+        ];
       }
 
       function modelDisplayName(model) {
-        return model === "qwen2.5:7b" ? "qwen2.5:7b (local)" : model;
+        return model;
       }
 
       function getAvailableModels() {
@@ -11805,7 +11832,7 @@ let _geoPayload = {};
         var m = document.getElementById("settings-model");
         var b = document.getElementById("bottom-model-picker");
         if (p) {
-          p.value = /gemini/i.test(model) ? "gemini" : (/qwen2\.5|ollama/i.test(model) ? "ollama" : "groq");
+          p.value = /gemini/i.test(model) ? "gemini" : (/openrouter|nvidia\/|google\/|baidu\/|liquid\/|recursive\/|scaledown\/|\:free/i.test(model) ? "openrouter" : "groq");
           updateModelsForProvider();
         }
         if (m) m.value = model;
@@ -15997,7 +16024,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     var rate = data.rate_limits || {};
                     var providerKey = null;
                     if (/gemini/i.test(activeModel)) providerKey = 'Gemini';
-                    else if (/qwen2\.5|ollama/i.test(activeModel)) providerKey = null; // local - no rate limit headers
+                    else if (/openrouter|nvidia\/|google\/|baidu\/|liquid\/|recursive\/|scaledown\/|\:free/i.test(activeModel)) providerKey = 'OpenRouter'; // local - no rate limit headers
                     else if (/groq|qwen|gpt-oss/i.test(activeModel)) providerKey = 'Groq';
                     var rl = providerKey ? rate[providerKey] : null;
                     if (!rl) {
