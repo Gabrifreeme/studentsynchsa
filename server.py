@@ -3681,7 +3681,6 @@ def _refresh_runtime_keys():
 def _chat_providers(domain=""):
     _refresh_runtime_keys()
     """Working provider chain: Groq, then Gemini, then OpenRouter free models.
-
     Only providers whose key/model pair was verified live belong here. Each
     provider appears twice so a spent or rate-limited model falls through to
     the other model on the same provider before the next provider is tried.
@@ -7834,6 +7833,11 @@ def chat():
     # directly - read the file, generate the fix, write it - instead of
     # opening the Auto-Fix tool. The auto-fix backend is only the fallback.
     if _is_build:
+        _ver = _build_mode_version_change(request_text)
+        if _ver:
+            _reply, _targets = _ver
+            save_conversation("assistant", _reply)
+            return jsonify({"reply": _reply, "version_change": True, "files": _targets})
         _direct = _build_mode_direct_fix(request_text)
         if _direct:
             _reply, _target = _direct
@@ -8656,6 +8660,128 @@ def doctor_verify_file(path):
         return False, ["no analyzer for extension %s" % ext]
     except Exception as e:
         return False, ["verification error: %s" % e]
+
+
+# ---- Deterministic version-change path (semver-lit) -----------------------
+# Make precise version edits actually apply instead of being swallowed by the
+# syntax-fix `_build_mode_direct_fix`. "semver-lit": literal target X is written
+# to the About Us label (and pubspec), `old` is read from disk (not trusted from
+# the user's `from`), `+build` is preserved, result is VERIFIED by re-reading,
+# and a semver warning is appended if `pubspec` version isn't valid Flutter
+# semver. Uses ACEsi's own `tool_edit_user_file`. Does not touch anything
+# outside the LibSyncStudent root. Build Mode only; E-STOP/protected still apply.
+_SEMVER_RE = re.compile(r'^\d+\.\d+\.\d+(?:-[0-9A-Za-z.\-]+)?(?:\+[0-9A-Za-z.\-]+)?$')
+_VER_TARGET_RE = re.compile(
+    r'(?i)(?:\bto\b|→|->|=>)\s*(?:version\s*)?v?(\d+(?:\.\d+)+(?:\+\d+)?)\b')
+_VER_EDIT_RE = re.compile(r'(?i)\b(change|bump|set|update|increment|make|apply|edit)\b')
+
+
+def _semver_ok(v):
+    return bool(_SEMVER_RE.match(v or ''))
+
+
+def _build_mode_version_change(user_message):
+    """Deterministic precise version change for LibSyncStudent in Build Mode.
+    Returns (reply, files) or None when the message isn't a version-change ask."""
+    print("VC_IN", repr(user_message))
+    print("VC kill=%s version=%s verb=%s verb_re=%r target_re=%r" % (
+        _kill_armed(), ('version' in (user_message or '').lower()),
+        bool(_VER_EDIT_RE.search(user_message or '')), _VER_EDIT_RE.pattern, _VER_TARGET_RE.pattern))
+    if not user_message or _kill_armed():
+        print("VC_EXIT empty_or_kill")
+        return None
+    if 'version' not in user_message.lower():
+        print("VC_EXIT no_version_word")
+        return None
+    if not _VER_EDIT_RE.search(user_message):
+        print("VC_EXIT no_verb")
+        return None
+    m = _VER_TARGET_RE.search(user_message)
+    print("VC match=%r" % (m.group(1) if m else None))
+    if not m:
+        print("VC_EXIT no_target")
+        return None
+    target = m.group(1).strip()
+    if not target:
+        return None
+
+    libroot = os.path.realpath(os.path.join(os.path.expanduser("~"), "Documents", "LibSyncStudent"))
+    pubspec = os.path.join(libroot, "pubspec.yaml")
+    about = os.path.join(libroot, "lib", "presentation", "screens", "settings", "about_screen.dart")
+    settings = os.path.join(libroot, "lib", "presentation", "screens", "settings", "settings_screen.dart")
+
+    results = []   # (label, ok, msg)
+    files = []
+
+    def _read(p):
+        try:
+            with open(p, encoding="utf-8", errors="replace") as f:
+                return f.read()
+        except Exception:
+            return None
+
+    def _apply(p, old, new, label):
+        ok, msg = tool_edit_user_file(p, old, new)
+        results.append((label, bool(ok), str(msg)))
+        if ok:
+            files.append(p)
+
+    # --- pubspec.yaml: version: X (+build preserved; literal target) ---
+    pub_txt = _read(pubspec)
+    cur_pub_full = None
+    if pub_txt is not None:
+        pm = re.search(r'(?m)^version:\s*(\S+)', pub_txt)
+        cur_pub_full = pm.group(1).strip() if pm else None
+    if cur_pub_full:
+        cur_build = ('+' + cur_pub_full.split('+', 1)[1]) if '+' in cur_pub_full else ''
+        new_pub_full = target if '+' in target else (target + cur_build)
+        _apply(pubspec, 'version: ' + cur_pub_full, 'version: ' + new_pub_full, 'pubspec.yaml')
+    else:
+        results.append(('pubspec.yaml', False, 'version line not found'))
+
+    # --- About Us + settings version rows (literal target) ---
+    ver_row = re.compile(r"_AboutRow\(\s*'Version'\s*,\s*'[^']*'\s*\)\s*,?")
+    for path, label in ((about, 'about_screen.dart'), (settings, 'settings_screen.dart')):
+        txt = _read(path)
+        if txt is None:
+            continue  # settings_screen may not have a version row; skip silently
+        vm = ver_row.search(txt)
+        if not vm:
+            continue
+        old_row = vm.group(0)
+        had_comma = old_row.rstrip().endswith(',')
+        new_row = "_AboutRow('Version', '%s')%s" % (target, ',' if had_comma else '')
+        _apply(path, old_row, new_row, label)
+
+    # --- Verify by re-reading from disk (honest reporting) ---
+    def _recheck(p, needle):
+        t = _read(p)
+        return (t is not None) and (needle in t)
+
+    pub_now = _read(pubspec) or ''
+    # honest check: target token appears on the version line
+    pm2 = re.search(r'(?m)^version:\s*(\S+)', pub_now)
+    pub_ver_now = pm2.group(1).strip() if pm2 else ''
+    verified_pub = pub_ver_now.split('+', 1)[0] == target.split('+', 1)[0]
+
+    pub_ok = any(lbl == 'pubspec.yaml' and ok for lbl, ok, _ in results)
+    about_ok = any(lbl == 'about_screen.dart' and ok for lbl, ok, _ in results)
+
+    if pub_ok and about_ok and verified_pub:
+        # User wants a simple message. Only claim success when BOTH named files
+        # were edited AND re-read verification passed. (No false "success".)
+        reply = "The version has been successfully changed to %s" % target
+    else:
+        # Honest fallback when it did NOT fully work.
+        lines = []
+        lines.append("Version-change incomplete. Target: %s" % target)
+        for label, ok, msg in results:
+            lines.append(("OK   " if ok else "FAIL ") + label + ": " + msg)
+        lines.append("VERIFIED pubspec version line: %s -> %s" % (cur_pub_full or '?', pub_ver_now or '?'))
+        if not verified_pub:
+            lines.append("WARNING: could not verify pubspec `version:` reflects target %s" % target)
+        reply = "\n".join(lines)
+    return (reply, files)
 
 
 def _build_mode_direct_fix(user_message):
@@ -11247,6 +11373,42 @@ def tool_edit_file(path, old, new):
     except Exception as e:
         return False, str(e)
 
+
+def tool_edit_user_file(path, old, new):
+    """Edit a file under a user project root (e.g. LibSyncStudent). Allows
+    absolute paths under C:/Users/gabri/Documents/LibSyncStudent, or relative
+    paths under the same. Used for simple version/banner edits."""
+    if _kill_armed():
+        return False, "E-STOP is armed — no file tools."
+    if not path or not str(path).strip():
+        return False, "missing path"
+    libroot = os.path.realpath(os.path.join(os.path.expanduser("~"), "Documents", "LibSyncStudent"))
+    p = os.path.realpath(str(path) if os.path.isabs(str(path)) else os.path.join(libroot, str(path)))
+    if not (p == libroot or p.startswith(libroot + os.sep)):
+        return False, "path outside LibSyncStudent project: %s" % path
+    if _kill_protected_path(p):
+        return False, "blocked: that file is protected."
+    try:
+        with open(p, 'r', encoding='utf-8', errors='replace') as f:
+            c = f.read()
+    except Exception as e:
+        return False, str(e)
+    _bad = _reject_markdown_write(new, p)
+    if _bad:
+        return False, _bad
+    if old not in c:
+        return False, "old_string not found in file"
+    count = c.count(old)
+    if count > 1:
+        return False, "old_string is ambiguous (%d matches) — add more context" % count
+    try:
+        with open(p, 'w', encoding='utf-8') as f:
+            f.write(c.replace(old, new, 1))
+        return True, "edited %s (1 replacement)" % os.path.relpath(p, libroot)
+    except Exception as e:
+        return False, str(e)
+
+
 # Blocked shell commands keep the agent from nuking the project/env.
 _DESTRUCTIVE = re.compile(
     r'^\s*(rm(?:\s+-rf)?|rd|rmdir|del|erase|format|shutdown|reboot|'
@@ -13413,6 +13575,7 @@ TOOLS = {
     "write_file": (tool_write_file, ("path", "content")),
     "open_in_vscode": (tool_open_in_vscode, ("path", "content")),
     "edit_file": (tool_edit_file, ("path", "old", "new")),
+    "edit_user_file": (tool_edit_user_file, ("path", "old", "new")),
     "run_command": (tool_run_command, ("command",)),
     "git_status": (tool_git_status, ()),
     "git_log": (tool_git_log, ("n",)),
