@@ -115,17 +115,17 @@ _load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
 
 OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "")
 OPENROUTER_ENDPOINT = "https://openrouter.ai/api/v1"
-OPENROUTER_MODEL = "deepseek/deepseek-v4-flash-0731"
+# Verified live 2026-12-02: these free OpenRouter slugs answer correctly with
+# the account key (the paid DeepSeek slug returns 402; older :free slugs are 404).
+OPENROUTER_MODEL = "nvidia/nemotron-3.5-super-vl:free"
 OPENROUTER_FALLBACKS = [
-    "poolside/laguna-s-2.1",
-    "nvidia/nemotron-3-super-120b-a12b",
+    "baidu/ernie-5.5-flash-preview:free",
+    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
 ]
 
 GROQ_FALLBACKS = [
     "qwen/qwen3.8-27b",
 ]
-
-OPENROUTER_MODEL = "deepseek/deepseek-v4-flash-0731"
 
 # Free cloud providers (large context, no card). Keys load from env or a
 # gitignored local file (.ace_keys.local) — set below, after DATA_DIR exists.
@@ -3653,7 +3653,7 @@ def _match_file_request(message):
 # replying "please provide the commands".
 
 def _refresh_runtime_keys():
-    global GROQ_API_KEY, GEMINI_API_KEY
+    global GROQ_API_KEY, GEMINI_API_KEY, OPENROUTER_API_KEY
     for env_path in (r"D:\projects\acesi\.env", r"D:\projects\acesi\.ace_keys.local"):
         try:
             with open(env_path, encoding="utf-8") as f:
@@ -3670,27 +3670,32 @@ def _refresh_runtime_keys():
             pass
     g_key = (os.environ.get("GROQ_API_KEY") or "").strip()
     gem_key = (os.environ.get("GEMINI_API_KEY") or "").strip()
+    or_key = (os.environ.get("OPENROUTER_API_KEY") or "").strip()
     if g_key:
         GROQ_API_KEY = g_key
     if gem_key:
         GEMINI_API_KEY = gem_key
+    if or_key:
+        OPENROUTER_API_KEY = or_key
 
 def _chat_providers(domain=""):
     _refresh_runtime_keys()
-    """Working provider chain: Groq first, then Gemini.
+    """Working provider chain: Groq, then Gemini, then OpenRouter free models.
 
     Only providers whose key/model pair was verified live belong here. Each
     provider appears twice so a spent or rate-limited model falls through to
     the other model on the same provider before the next provider is tried.
     Browser work gets GROQ_MODEL_BROWSER. Returns (name, endpoint, key, model).
     """
-    groq_model = (GROQ_MODEL_BROWSER if domain in _BROWSER_DOMAINS and
+    groq_model = (GROQ_MODEL_BROWSER if active_domain in _BROWSER_DOMAINS and
                   GROQ_MODEL_BROWSER else GROQ_MODEL)
     return [
         ("Groq", GROQ_ENDPOINT, GROQ_API_KEY, groq_model),
         ("Groq", GROQ_ENDPOINT, GROQ_API_KEY, GROQ_FALLBACKS[0]),
         ("Gemini", GEMINI_ENDPOINT, GEMINI_API_KEY, GEMINI_MODEL),
         ("Gemini", GEMINI_ENDPOINT, GEMINI_API_KEY, GEMINI_FALLBACK_MODELS[0]),
+        ("OpenRouter", OPENROUTER_ENDPOINT, OPENROUTER_API_KEY, OPENROUTER_MODEL),
+        ("OpenRouter", OPENROUTER_ENDPOINT, OPENROUTER_API_KEY, OPENROUTER_FALLBACKS[0]),
     ]
 
 
@@ -6096,8 +6101,7 @@ def _chat_dispatch(llm_messages, max_rounds=20, user_message="", preferred_model
                         else:
                             active = p
                         break
-                # OpenRouter fallback removed: that key has no credits. Both
-                # Groq and Gemini model variants are already in the chain above.
+                # OpenRouter free models are now the final fallback in the chain.
                 if (got is None and _ollama_now and not _image_request
                         and not any(p[0] == "Ollama" for p in providers)):
                     # Legacy last-resort Ollama (only when it is NOT already the
@@ -9439,6 +9443,8 @@ def api_explorer_autofix():
             ("Groq", GROQ_ENDPOINT, GROQ_API_KEY, GROQ_FALLBACKS[0]),
             ("Gemini", GEMINI_ENDPOINT, GEMINI_API_KEY, GEMINI_MODEL),
             ("Gemini", GEMINI_ENDPOINT, GEMINI_API_KEY, GEMINI_FALLBACK_MODELS[0]),
+            ("OpenRouter", OPENROUTER_ENDPOINT, OPENROUTER_API_KEY, OPENROUTER_MODEL),
+            ("OpenRouter", OPENROUTER_ENDPOINT, OPENROUTER_API_KEY, OPENROUTER_FALLBACKS[0]),
         ]
         fixed, failed = [], []
 
@@ -19217,13 +19223,14 @@ def auto_fix_stream():
             {"role": "user", "content": content}
         ]
         fixed_code = None
-        # Only the two verified working providers (Groq, Gemini). Every other
-        # key was either invalid or has no credits and only caused retries.
+        # Verified working providers (Groq, Gemini, OpenRouter free models).
         providers = [
                 ("Groq", GROQ_ENDPOINT, GROQ_API_KEY, GROQ_MODEL),
                 ("Groq", GROQ_ENDPOINT, GROQ_API_KEY, GROQ_FALLBACKS[0]),
                 ("Gemini", GEMINI_ENDPOINT, GEMINI_API_KEY, GEMINI_MODEL),
                 ("Gemini", GEMINI_ENDPOINT, GEMINI_API_KEY, GEMINI_FALLBACK_MODELS[0]),
+                ("OpenRouter", OPENROUTER_ENDPOINT, OPENROUTER_API_KEY, OPENROUTER_MODEL),
+                ("OpenRouter", OPENROUTER_ENDPOINT, OPENROUTER_API_KEY, OPENROUTER_FALLBACKS[0]),
             ]
         
         for name, endpoint, api_key, model in providers:
@@ -21905,13 +21912,14 @@ def api_ai_chat():
     def generate():
         _acesi_t_start = _acesi_time.monotonic()
         _acesi_t_filter = _AcesiThoughtFilter()
-        # Groq -> Gemini fallback. OpenRouter/SambaNova keys exist but have no
-        # credits, so they are deliberately not in this chain.
+        # Groq -> Gemini -> OpenRouter (free models) fallback.
         providers = [
             ("Groq", GROQ_ENDPOINT, GROQ_API_KEY, GROQ_MODEL),
             ("Groq", GROQ_ENDPOINT, GROQ_API_KEY, GROQ_FALLBACKS[0]),
             ("Gemini", GEMINI_ENDPOINT, GEMINI_API_KEY, GEMINI_MODEL),
             ("Gemini", GEMINI_ENDPOINT, GEMINI_API_KEY, GEMINI_FALLBACK_MODELS[0]),
+            ("OpenRouter", OPENROUTER_ENDPOINT, OPENROUTER_API_KEY, OPENROUTER_MODEL),
+            ("OpenRouter", OPENROUTER_ENDPOINT, OPENROUTER_API_KEY, OPENROUTER_FALLBACKS[0]),
         ]
         errors = []
         for name, endpoint, key, model in providers:

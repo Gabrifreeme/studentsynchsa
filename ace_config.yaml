@@ -10,8 +10,8 @@ global:
   # LLM provider profile names referenced by context.llm_profile
   # Each profile: provider chain (first available wins), then fallback to local Ollama.
   profiles:
-    # Fast + capable cloud chain. Only Groq and Gemini keys are kept; both were
-    # verified live. Each provider's second entry is its model-level fallback.
+    # Fast + capable cloud chain: Groq, then Gemini, then OpenRouter free models.
+    # Each provider's second entry is its model-level fallback.
     cloud:
       - provider: "groq"
         model: "openai/gpt-oss-120b"
@@ -21,6 +21,10 @@ global:
         model: "gemini-3.8-flash"
       - provider: "gemini"
         model: "gemini-3.5-flash-lite"
+      - provider: "openrouter"
+        model: "nvidia/nemotron-3.5-super-vl:free"
+      - provider: "openrouter"
+        model: "baidu/ernie-5.5-flash-preview:free"
     # CPU-friendly local model (only used when Ollama is actually running)
     local:
       - provider: "ollama"
@@ -29,7 +33,7 @@ global:
     local_fast:
       provider: "ollama"
       model: "qwen2.5:3b"
-    # Code-specific: the same two working cloud providers
+    # Code-specific: the same working cloud providers as cloud
     code:
       - provider: "groq"
         model: "openai/gpt-oss-120b"
@@ -39,6 +43,10 @@ global:
         model: "gemini-3.8-flash"
       - provider: "gemini"
         model: "gemini-3.5-flash-lite"
+      - provider: "openrouter"
+        model: "nvidia/nemotron-3.5-super-vl:free"
+      - provider: "openrouter"
+        model: "baidu/ernie-5.5-flash-preview:free"
 
 # ── Tool capability restrictions per context ───────────────────────────────
 # Tools not listed here are unavailable when the context is active.
