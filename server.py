@@ -237,11 +237,11 @@ FREELLM_ENDPOINT = "https://freellmapi-production-1394.up.railway.app/v1"
 FREELLM_API_KEY = os.environ.get("FREELLM_API_KEY", "")
 FREELLM_MODEL = "auto"
 
-# Both /chat dispatch and llm_reply use the 7b model. 3b is faster (~20-40s/round)
-# but 7b gives better quality. On this CPU-only box expect ~60-90s per round.
+# qwen2.5:3b verified 2026-12-02: replies in ~3s on this CPU-only laptop.
+# 7b timed out at 120s every time, so 3b is the local model used everywhere.
 OLLAMA_ENDPOINT = "http://localhost:11434/v1"
-OLLAMA_MODEL = "qwen2.5:7b"
-OLLAMA_CHAT_MODEL = "qwen2.5:7b"
+OLLAMA_MODEL = "qwen2.5:3b"
+OLLAMA_CHAT_MODEL = "qwen2.5:3b"
 # Ollama on this hardware crashes with any prompt over ~500 chars (2GB VRAM,
 # no AVX2). Use a minimal system prompt for Ollama calls in llm_reply.
 _OLLAMA_MINIMAL_PROMPT = (
