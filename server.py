@@ -3687,7 +3687,7 @@ def _chat_providers(domain=""):
     the other model on the same provider before the next provider is tried.
     Browser work gets GROQ_MODEL_BROWSER. Returns (name, endpoint, key, model).
     """
-    groq_model = (GROQ_MODEL_BROWSER if active_domain in _BROWSER_DOMAINS and
+    groq_model = (GROQ_MODEL_BROWSER if domain in _BROWSER_DOMAINS and
                   GROQ_MODEL_BROWSER else GROQ_MODEL)
     return [
         ("Groq", GROQ_ENDPOINT, GROQ_API_KEY, groq_model),
@@ -6096,7 +6096,7 @@ def _chat_dispatch(llm_messages, max_rounds=20, user_message="", preferred_model
                         if p[0] == "Ollama" and got[1] and not _local_only:  # hand off to Groq only when allowed
                             active = ("Groq", GROQ_ENDPOINT,
                                       GROQ_API_KEY,
-                                      GROQ_MODEL_BROWSER if domain in _BROWSER_DOMAINS
+                                      GROQ_MODEL_BROWSER if active_domain in _BROWSER_DOMAINS
                                       else GROQ_MODEL)
                         else:
                             active = p
