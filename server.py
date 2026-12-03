@@ -3654,20 +3654,45 @@ def _match_file_request(message):
 
 def _refresh_runtime_keys():
     global GROQ_API_KEY, GEMINI_API_KEY, OPENROUTER_API_KEY
-    for env_path in (r"D:\projects\acesi\.env", r"D:\projects\acesi\.ace_keys.local"):
+    # Read keys from the CURRENT project dir (not hardcoded D:\projects\acesi),
+    # so a D:->C: move keeps working. Supports .env key=value AND
+    # .ace_keys.local JSON {"groq":..,"gemini":..,"openrouter":..}.
+    _base = os.path.dirname(os.path.abspath(__file__))
+    for env_path in (os.path.join(_base, ".env"), os.path.join(_base, ".ace_keys.local")):
         try:
             with open(env_path, encoding="utf-8") as f:
-                for raw in f:
-                    line = raw.strip()
-                    if not line or line.startswith("#") or "=" not in line:
-                        continue
-                    k, v = line.split("=", 1)
-                    k = k.strip().removeprefix("export ").strip()
-                    v = v.strip().strip("'").strip('"')
-                    if k and v:
-                        os.environ[k] = v
+                raw_text = f.read()
         except OSError:
-            pass
+            continue
+        stripped = raw_text.lstrip()
+        if stripped.startswith("{") or stripped.startswith("["):
+            try:
+                obj = json.loads(raw_text)
+                if isinstance(obj, dict):
+                    _alias = {
+                        "groq": "GROQ_API_KEY",
+                        "gemini": "GEMINI_API_KEY",
+                        "openrouter": "OPENROUTER_API_KEY",
+                        "groq_api_key": "GROQ_API_KEY",
+                        "gemini_api_key": "GEMINI_API_KEY",
+                        "openrouter_api_key": "OPENROUTER_API_KEY",
+                    }
+                    for kk, vv in obj.items():
+                        if vv is None or vv == "":
+                            continue
+                        tgt = _alias.get(str(kk).lower(), str(kk))
+                        os.environ[tgt] = str(vv)
+            except Exception:
+                pass
+        for raw in raw_text.splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            k = k.strip().removeprefix("export ").strip()
+            v = v.strip().strip("'").strip('"')
+            if k and v:
+                os.environ[k] = v
     g_key = (os.environ.get("GROQ_API_KEY") or "").strip()
     gem_key = (os.environ.get("GEMINI_API_KEY") or "").strip()
     or_key = (os.environ.get("OPENROUTER_API_KEY") or "").strip()
@@ -3686,7 +3711,16 @@ def _chat_providers(domain=""):
     the other model on the same provider before the next provider is tried.
     Browser work gets GROQ_MODEL_BROWSER. Returns (name, endpoint, key, model).
     """
-    return []
+    groq_model = (GROQ_MODEL_BROWSER if domain in _BROWSER_DOMAINS and
+                  GROQ_MODEL_BROWSER else GROQ_MODEL)
+    return [
+        ("Groq", GROQ_ENDPOINT, GROQ_API_KEY, groq_model),
+        ("Groq", GROQ_ENDPOINT, GROQ_API_KEY, GROQ_FALLBACKS[0]),
+        ("Gemini", GEMINI_ENDPOINT, GEMINI_API_KEY, GEMINI_MODEL),
+        ("Gemini", GEMINI_ENDPOINT, GEMINI_API_KEY, GEMINI_FALLBACK_MODELS[0]),
+        ("OpenRouter", OPENROUTER_ENDPOINT, OPENROUTER_API_KEY, OPENROUTER_MODEL),
+        ("OpenRouter", OPENROUTER_ENDPOINT, OPENROUTER_API_KEY, OPENROUTER_FALLBACKS[0]),
+    ]
 
 
 def _ollama_chain_entry():
@@ -9544,6 +9578,7 @@ def api_explorer_autofix():
         return jsonify({"ok": False, "error": "An Explorer auto-fix is already running."}), 409
 
     try:
+        _refresh_runtime_keys()  # load provider keys from current dir before building provider list
         tasks = _explorer_error_tasks()
         if not tasks:
             fresh = _compute_problems()
