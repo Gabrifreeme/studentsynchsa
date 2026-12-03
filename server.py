@@ -3686,16 +3686,7 @@ def _chat_providers(domain=""):
     the other model on the same provider before the next provider is tried.
     Browser work gets GROQ_MODEL_BROWSER. Returns (name, endpoint, key, model).
     """
-    groq_model = (GROQ_MODEL_BROWSER if domain in _BROWSER_DOMAINS and
-                  GROQ_MODEL_BROWSER else GROQ_MODEL)
-    return [
-        ("Groq", GROQ_ENDPOINT, GROQ_API_KEY, groq_model),
-        ("Groq", GROQ_ENDPOINT, GROQ_API_KEY, GROQ_FALLBACKS[0]),
-        ("Gemini", GEMINI_ENDPOINT, GEMINI_API_KEY, GEMINI_MODEL),
-        ("Gemini", GEMINI_ENDPOINT, GEMINI_API_KEY, GEMINI_FALLBACK_MODELS[0]),
-        ("OpenRouter", OPENROUTER_ENDPOINT, OPENROUTER_API_KEY, OPENROUTER_MODEL),
-        ("OpenRouter", OPENROUTER_ENDPOINT, OPENROUTER_API_KEY, OPENROUTER_FALLBACKS[0]),
-    ]
+    return []
 
 
 def _ollama_chain_entry():
